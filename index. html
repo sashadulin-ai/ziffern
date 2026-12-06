@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a1a2e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Ziffern Offline 1.5 · German Numbers Trainer</title>
+  <style>
+    :root {
+      --bg: #0f0f1a;
+      --card: #1a1a2e;
+      --accent: #4cc9f0;
+      --accent2: #f72585;
+      --success: #2ecc71;
+      --error: #e74c3c;
+      --text: #e8e8e8;
+      --muted: #a0a0b0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      overflow-x: hidden;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: 6px 12px 10px;
+      line-height: 1.35;
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+    }
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      min-height: calc(100dvh - 16px);
+    }
+    h1 {
+      font-size: 1.15rem;
+      text-align: center;
+      margin: 2px 0 8px;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    h1 small { font-size: 0.68rem; color: var(--muted); display: block; margin-top: 1px; }
+    .screen { display: none; flex: 1; flex-direction: column; }
+    .screen.active { display: flex; }
+
+    /* Меню */
+    .menu-grid { display: grid; gap: 10px; }
+    .btn {
+      background: var(--card);
+      border: 2px solid #2a2a40;
+      color: var(--text);
+      padding: 14px 16px;
+      border-radius: 14px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: left;
+      width: 100%;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn.primary {
+      background: linear-gradient(135deg, #4361ee, #3a0ca3);
+      border-color: transparent;
+      text-align: center;
+      font-weight: 600;
+    }
+    .btn.accent { border-color: var(--accent); color: var(--accent); }
+    .btn.danger { border-color: var(--error); color: var(--error); }
+    .btn.small { padding: 10px 12px; font-size: 0.92rem; }
+    .btn small { display: block; color: var(--muted); font-size: 0.8rem; margin-top: 3px; font-weight: 400; }
+
+    /* Тренировка — компактный layout без пустот и без прокрутки */
+    #train {
+      justify-content: flex-start;
+      gap: 0;
+    }
+    .train-top {
+      flex-shrink: 0;
+    }
+    .train-bottom {
+      flex-shrink: 0;
+      margin-top: 0;          /* убираем пустое пространство */
+      padding-top: 4px;
+      padding-bottom: 8px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 14px 14px 12px;
+      text-align: center;
+      margin-bottom: 8px;
+      min-height: 0;          /* больше не резервируем большую высоту */
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+    }
+    .prompt-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .prompt-main {
+      font-size: 1.65rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      word-break: break-word;
+      line-height: 1.2;
+    }
+    .transcription {
+      font-size: 0.88rem;
+      color: var(--accent);
+      font-style: italic;
+      margin-top: 2px;
+    }
+    .ipa { font-size: 0.78rem; color: var(--muted); margin-top: 1px; }
+
+    input[type="text"], input[type="number"], input[type="tel"] {
+      width: 100%;
+      padding: 11px 12px;
+      font-size: 1.15rem;
+      border-radius: 11px;
+      border: 2px solid #2a2a40;
+      background: #12121f;
+      color: var(--text);
+      text-align: center;
+      margin-bottom: 6px;
+      outline: none;
+      -webkit-appearance: none;
+    }
+    input:focus { border-color: var(--accent); }
+
+    .row { display: flex; gap: 8px; margin-bottom: 4px; }
+    .row .btn { flex: 1; text-align: center; padding: 11px 8px; font-size: 0.95rem; }
+
+    .feedback {
+      text-align: center;
+      font-size: 0.98rem;
+      min-height: 22px;
+      margin: 2px 0 4px;
+      font-weight: 600;
+    }
+    .feedback.ok { color: var(--success); }
+    .feedback.err { color: var(--error); }
+
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .progress-bar {
+      height: 4px;
+      background: #2a2a40;
+      border-radius: 3px;
+      margin-bottom: 6px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.3s;
+    }
+
+    .range-select, .mode-select, .lang-select {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .range-select .btn, .mode-select .btn, .lang-select .btn {
+      text-align: center;
+      padding: 11px 6px;
+      font-size: 0.9rem;
+    }
+    .range-select .btn.active, .mode-select .btn.active, .lang-select .btn.active {
+      background: var(--accent);
+      color: #0f0f1a;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .speaker {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 1.45rem;
+      cursor: pointer;
+      margin-top: 2px;
+      padding: 2px 8px;
+    }
+
+    /* Flashcard */
+    .flash-card {
+      perspective: 1000px;
+      height: 200px;
+      margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+    .flash-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.4s;
+      transform-style: preserve-3d;
+    }
+    .flash-inner.flipped { transform: rotateY(180deg); }
+    .flash-front, .flash-back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: var(--card);
+      padding: 16px;
+    }
+    .flash-back { transform: rotateY(180deg); background: #16213e; }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 14px;
+      line-height: 1.45;
+    }
+    .credit {
+      text-align: center;
+      font-size: 0.7rem;
+      color: #6a6a7a;
+      margin-top: 10px;
+      line-height: 1.5;
+      padding-top: 8px;
+      border-top: 1px solid #2a2a40;
+    }
+    .credit a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 0;
+      border-bottom: 1px solid #2a2a40;
+      font-size: 0.95rem;
+    }
+    .toggle {
+      width: 46px;
+      height: 26px;
+      background: #2a2a40;
+      border-radius: 13px;
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .toggle.on { background: var(--accent); }
+    .toggle::after {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      background: white;
+      border-radius: 50%;
+      top: 3px;
+      left: 3px;
+      transition: left 0.2s;
+    }
+    .toggle.on::after { left: 23px; }
+
+    .mic-btn {
+      background: linear-gradient(135deg, #e63946, #c1121f);
+      border: none;
+      color: white;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      font-size: 1.6rem;
+      margin: 8px auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(230,57,70,0.4);
+    }
+    .mic-btn.listening {
+      animation: pulse 1.2s infinite;
+      background: #2ecc71;
+    }
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+    .help-text {
+      font-size: 0.92rem;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .help-text b { color: var(--text); }
+    .help-text ul { padding-left: 18px; margin: 6px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 id="appTitle">🇩🇪 Немецкие цифры<small id="appSubtitle">Австрия · A1–A2 · Офлайн</small></h1>
+
+    <!-- ГЛАВНОЕ МЕНЮ -->
+    <div id="menu" class="screen active">
+      <div class="menu-grid">
+        <button class="btn primary" onclick="startMode('de2num')">
+          <span id="m_de2num">🔤 → 🔢  Слово → цифры</span>
+          <small id="m_de2num_s">Показывает «einundzwanzig», ты вводишь 21</small>
+        </button>
+        <button class="btn primary" onclick="startMode('num2de')">
+          <span id="m_num2de">🔢 → 🔤  Цифра → слово</span>
+          <small id="m_num2de_s">Показывает 21, ты пишешь einundzwanzig</small>
+        </button>
+        <button class="btn accent" onclick="startMode('flash')">
+          <span id="m_flash">🃏 Карточки</span>
+          <small id="m_flash_s">Переворот + озвучка</small>
+        </button>
+        <button class="btn" onclick="startMode('listen')">
+          <span id="m_listen">🔊 Слушаю → пишу</span>
+          <small id="m_listen_s">Озвучка → ввод числа</small>
+        </button>
+        <button class="btn" onclick="startMode('speak')">
+          <span id="m_speak">🎤 Диктовка (говори)</span>
+          <small id="m_speak_s">Ты произносишь число вслух</small>
+        </button>
+        <button class="btn" onclick="startMode('ordinal')">
+          <span id="m_ord">1️⃣ Порядковые (1.–20.)</span>
+          <small id="m_ord_s">erste, zweite, dritte…</small>
+        </button>
+        <button class="btn" onclick="showScreen('settings')">
+          <span id="m_set">⚙️ Настройки</span>
+        </button>
+        <button class="btn" onclick="showScreen('help')">
+          <span id="m_help">❓ Методика / помощь</span>
+        </button>
+      </div>
+      <div class="footer-note" id="footerNote">
+        Работает полностью офлайн.<br>
+        Chrome → ⋮ → «Добавить на главный экран»
+      </div>
+      <div class="credit">
+        Made with AI · AleX_Dulin<br>
+        <a href="mailto:sasha.dulin@gmail.com">sasha.dulin@gmail.com</a> · Free
+      </div>
+    </div>
+
+    <!-- НАСТРОЙКИ -->
+    <div id="settings" class="screen">
+      <h2 style="margin-bottom:12px;text-align:center" id="s_title">Настройки</h2>
+
+      <p style="margin-bottom:6px;color:var(--muted);font-size:0.9rem" id="s_lang">Язык интерфейса:</p>
+      <div class="lang-select" id="langButtons">
+        <button class="btn active" data-lang="ru">Русский</button>
+        <button class="btn" data-lang="uk">Українська</button>
+      </div>
+
+      <p style="margin-bottom:6px;color:var(--muted);font-size:0.9rem" id="s_range">Диапазон чисел:</p>
+      <div class="range-select" id="rangeButtons">
+        <button class="btn active" data-range="20">0–20</button>
+        <button class="btn" data-range="100">0–100</button>
+        <button class="btn" data-range="1000">0–1000</button>
+        <button class="btn" data-range="mistakes" id="s_mistakes">Только ошибки</button>
+      </div>
+
+      <div class="settings-row">
+        <span id="s_auto">Озвучка автоматически</span>
+        <div class="toggle on" id="autoSpeak" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="settings-row">
+        <span id="s_trans">Показывать транскрипцию</span>
+        <div class="toggle on" id="showTrans" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="settings-row">
+        <span id="s_aust">Австрийское -ig ≈ -ik</span>
+        <div class="toggle on" id="austrian" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="settings-row">
+        <span id="s_strict">Строгая проверка написания</span>
+        <div class="toggle" id="strictMode" onclick="this.classList.toggle('on')"></div>
+      </div>
+
+      <button class="btn primary" style="margin-top:18px" onclick="showScreen('menu')" id="s_back">← Назад</button>
+      <button class="btn danger" style="margin-top:8px" onclick="resetStats()" id="s_reset">Сбросить статистику ошибок</button>
+    </div>
+
+    <!-- ПОМОЩЬ -->
+    <div id="help" class="screen">
+      <h2 style="margin-bottom:10px;text-align:center" id="h_title">Методика</h2>
+      <div class="help-text" id="helpContent">
+        <p><b>Почему это работает:</b></p>
+        <ul>
+          <li>Активное вспоминание (не просто смотреть)</li>
+          <li>Случайный порядок — нельзя «считать по порядку»</li>
+          <li>Два направления (recognition + production)</li>
+          <li>Повтор ошибок (spaced-like)</li>
+          <li>Произношение вслух</li>
+        </ul>
+        <p style="margin-top:10px"><b>Совет:</b> сначала 0–20, потом 0–100. Говори вслух вместе с озвучкой.</p>
+        <p style="margin-top:6px">В Австрии окончание <b>-ig</b> часто звучит как <b>-ik</b> (zwanzig ≈ «цванцик»).</p>
+        <p style="margin-top:6px"><b>Порядковые:</b> 1. = erste, 2. = zweite, 3. = dritte, 7. = siebte, 8. = achte…</p>
+      </div>
+      <button class="btn primary" style="margin-top:16px" onclick="showScreen('menu')" id="h_back">← Назад</button>
+    </div>
+
+    <!-- ТРЕНИРОВКА -->
+    <div id="train" class="screen">
+      <div class="train-top">
+        <div class="stats">
+          <span id="score">✓ 0</span>
+          <span id="streak">🔥 0</span>
+          <span id="remaining">осталось —</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+
+        <div class="card" id="promptCard">
+          <div class="prompt-label" id="promptLabel">—</div>
+          <div class="prompt-main" id="promptMain">—</div>
+          <div class="transcription" id="transcription"></div>
+          <div class="ipa" id="ipa"></div>
+          <button class="speaker" id="speakBtn" onclick="speakCurrent()">🔊</button>
+        </div>
+      </div>
+
+      <div class="train-bottom" id="inputArea">
+        <input type="text" id="userInput" placeholder="..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="text" />
+        <div class="row">
+          <button class="btn" id="btnCheck" onclick="checkAnswer()">Проверить</button>
+          <button class="btn" id="btnSkip" onclick="skipCard()">Пропустить</button>
+        </div>
+        <div class="feedback" id="feedback"></div>
+        <button class="btn small" onclick="endSession()" id="btnMenu">← В меню</button>
+      </div>
+    </div>
+
+    <!-- ДИКТОВКА -->
+    <div id="speakMode" class="screen">
+      <div class="train-top">
+        <div class="stats">
+          <span id="speakScore">✓ 0</span>
+          <span id="speakStreak">🔥 0</span>
+          <span id="speakRem">—</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="speakProgress"></div></div>
+        <div class="card">
+          <div class="prompt-label" id="speakLabel">Произнеси число</div>
+          <div class="prompt-main" id="speakMain">—</div>
+          <div class="transcription" id="speakTrans"></div>
+        </div>
+      </div>
+      <div class="train-bottom" style="text-align:center">
+        <button class="mic-btn" id="micBtn" onclick="toggleListen()">🎤</button>
+        <div class="feedback" id="speakFeedback"></div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn" onclick="speakSkip()">Пропустить</button>
+          <button class="btn" onclick="endSession()">← Меню</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FLASHCARDS -->
+    <div id="flash" class="screen">
+      <div class="stats">
+        <span id="flashScore">Карточка 1</span>
+        <span id="flashTotal"></span>
+      </div>
+      <div class="flash-card" onclick="flipCard()">
+        <div class="flash-inner" id="flashInner">
+          <div class="flash-front">
+            <div class="prompt-label" id="flashHint">Нажми, чтобы перевернуть</div>
+            <div class="prompt-main" id="flashFront">—</div>
+            <button class="speaker" onclick="event.stopPropagation();speakCurrent()">🔊</button>
+          </div>
+          <div class="flash-back">
+            <div class="prompt-main" id="flashBack">—</div>
+            <div class="transcription" id="flashTrans"></div>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn" id="flashNo" onclick="flashNext(false)">😕 Не знал</button>
+        <button class="btn primary" id="flashYes" onclick="flashNext(true)">✓ Знал</button>
+      </div>
+      <button class="btn small" style="margin-top:10px" onclick="endSession()" id="flashMenu">← В меню</button>
+    </div>
+  </div>
+
+<script>
+// ===================== ЛОКАЛИЗАЦИЯ =====================
+const I18N = {
+  ru: {
+    title: "🇩🇪 Немецкие цифры",
+    subtitle: "Австрия · A1–A2 · Офлайн",
+    m_de2num: "🔤 → 🔢  Слово → цифры",
+    m_de2num_s: "Показывает «einundzwanzig», ты вводишь 21",
+    m_num2de: "🔢 → 🔤  Цифра → слово",
+    m_num2de_s: "Показывает 21, ты пишешь einundzwanzig",
+    m_flash: "🃏 Карточки",
+    m_flash_s: "Переворот + озвучка",
+    m_listen: "🔊 Слушаю → пишу",
+    m_listen_s: "Озвучка → ввод числа",
+    m_speak: "🎤 Диктовка (говори)",
+    m_speak_s: "Ты произносишь число вслух",
+    m_ord: "1️⃣ Порядковые (1.–20.)",
+    m_ord_s: "erste, zweite, dritte…",
+    m_set: "⚙️ Настройки",
+    m_help: "❓ Методика / помощь",
+    footer: "Работает полностью офлайн.<br>Chrome → ⋮ → «Добавить на главный экран»",
+    s_title: "Настройки",
+    s_lang: "Язык интерфейса:",
+    s_range: "Диапазон чисел:",
+    s_mistakes: "Только ошибки",
+    s_auto: "Озвучка автоматически",
+    s_trans: "Показывать транскрипцию",
+    s_aust: "Австрийское -ig ≈ -ik",
+    s_strict: "Строгая проверка написания",
+    s_back: "← Назад",
+    s_reset: "Сбросить статистику ошибок",
+    h_title: "Методика",
+    h_back: "← Назад",
+    check: "Проверить",
+    skip: "Пропустить",
+    menu: "← В меню",
+    label_de2num: "Напиши число цифрами",
+    label_num2de: "Напиши немецкое слово",
+    label_listen: "Слушай и введи цифру",
+    label_ord: "Напиши порядковое (erste…)",
+    label_speak: "Произнеси число вслух",
+    placeholder_num: "например: 21",
+    placeholder_word: "например: einundzwanzig",
+    placeholder_ord: "например: einundzwanzigste",
+    correct: "✓ Правильно!",
+    flashHint: "Нажми, чтобы перевернуть",
+    flashNo: "😕 Не знал",
+    flashYes: "✓ Знал",
+    done: "Готово!",
+    sessionEnd: "Сессия окончена",
+    remaining: "осталось",
+    card: "Карточка",
+    helpHtml: `<p><b>Почему это работает:</b></p>
+      <ul>
+        <li>Активное вспоминание (не просто смотреть)</li>
+        <li>Случайный порядок — нельзя «считать по порядку»</li>
+        <li>Два направления (recognition + production)</li>
+        <li>Повтор ошибок (spaced-like)</li>
+        <li>Произношение вслух</li>
+      </ul>
+      <p style="margin-top:10px"><b>Совет:</b> сначала 0–20, потом 0–100. Говори вслух вместе с озвучкой.</p>
+      <p style="margin-top:6px">В Австрии окончание <b>-ig</b> часто звучит как <b>-ik</b> (zwanzig ≈ «цванцик»).</p>
+      <p style="margin-top:6px"><b>Порядковые:</b> 1. = erste, 2. = zweite, 3. = dritte, 7. = siebte, 8. = achte…</p>`
+  },
+  uk: {
+    title: "🇩🇪 Німецькі цифри",
+    subtitle: "Австрія · A1–A2 · Офлайн",
+    m_de2num: "🔤 → 🔢  Слово → цифри",
+    m_de2num_s: "Показує «einundzwanzig», ти вводиш 21",
+    m_num2de: "🔢 → 🔤  Цифра → слово",
+    m_num2de_s: "Показує 21, ти пишеш einundzwanzig",
+    m_flash: "🃏 Картки",
+    m_flash_s: "Переворот + озвучка",
+    m_listen: "🔊 Слухаю → пишу",
+    m_listen_s: "Озвучка → введення числа",
+    m_speak: "🎤 Диктовка (говори)",
+    m_speak_s: "Ти вимовляєш число вголос",
+    m_ord: "1️⃣ Порядкові (1.–20.)",
+    m_ord_s: "erste, zweite, dritte…",
+    m_set: "⚙️ Налаштування",
+    m_help: "❓ Методика / допомога",
+    footer: "Працює повністю офлайн.<br>Chrome → ⋮ → «Додати на головний екран»",
+    s_title: "Налаштування",
+    s_lang: "Мова інтерфейсу:",
+    s_range: "Діапазон чисел:",
+    s_mistakes: "Тільки помилки",
+    s_auto: "Озвучка автоматично",
+    s_trans: "Показувати транскрипцію",
+    s_aust: "Австрійське -ig ≈ -ik",
+    s_strict: "Сувора перевірка написання",
+    s_back: "← Назад",
+    s_reset: "Скинути статистику помилок",
+    h_title: "Методика",
+    h_back: "← Назад",
+    check: "Перевірити",
+    skip: "Пропустити",
+    menu: "← В меню",
+    label_de2num: "Напиши число цифрами",
+    label_num2de: "Напиши німецьке слово",
+    label_listen: "Слухай і введи цифру",
+    label_ord: "Напиши порядкове (erste…)",
+    label_speak: "Вимов число вголос",
+    placeholder_num: "наприклад: 21",
+    placeholder_word: "наприклад: einundzwanzig",
+    placeholder_ord: "наприклад: einundzwanzigste",
+    correct: "✓ Правильно!",
+    flashHint: "Натисни, щоб перевернути",
+    flashNo: "😕 Не знав",
+    flashYes: "✓ Знав",
+    done: "Готово!",
+    sessionEnd: "Сесію завершено",
+    remaining: "залишилось",
+    card: "Картка",
+    helpHtml: `<p><b>Чому це працює:</b></p>
+      <ul>
+        <li>Активне пригадування (не просто дивитися)</li>
+        <li>Випадковий порядок — не можна «рахувати по порядку»</li>
+        <li>Два напрямки (recognition + production)</li>
+        <li>Повтор помилок (spaced-like)</li>
+        <li>Вимова вголос</li>
+      </ul>
+      <p style="margin-top:10px"><b>Порада:</b> спочатку 0–20, потім 0–100. Говори вголос разом з озвучкою.</p>
+      <p style="margin-top:6px">В Австрії закінчення <b>-ig</b> часто звучить як <b>-ik</b> (zwanzig ≈ «цванцик»).</p>
+      <p style="margin-top:6px"><b>Порядкові:</b> 1. = erste, 2. = zweite, 3. = dritte, 7. = siebte, 8. = achte…</p>`
+  }
+};
+
+let lang = localStorage.getItem("deNumLang") || "ru";
+
+function t(key) { return I18N[lang][key] || I18N.ru[key] || key; }
+
+function applyLang() {
+  document.getElementById("appTitle").innerHTML = t("title") + "<small id='appSubtitle'>" + t("subtitle") + "</small>";
+  const ids = ["m_de2num","m_num2de","m_flash","m_listen","m_speak","m_ord","m_set","m_help"];
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = t(id);
+  });
+  ["m_de2num_s","m_num2de_s","m_flash_s","m_listen_s","m_speak_s","m_ord_s"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = t(id);
+  });
+  document.getElementById("footerNote").innerHTML = t("footer");
+  document.getElementById("s_title").textContent = t("s_title");
+  document.getElementById("s_lang").textContent = t("s_lang");
+  document.getElementById("s_range").textContent = t("s_range");
+  document.getElementById("s_mistakes").textContent = t("s_mistakes");
+  document.getElementById("s_auto").textContent = t("s_auto");
+  document.getElementById("s_trans").textContent = t("s_trans");
+  document.getElementById("s_aust").textContent = t("s_aust");
+  document.getElementById("s_strict").textContent = t("s_strict");
+  document.getElementById("s_back").textContent = t("s_back");
+  document.getElementById("s_reset").textContent = t("s_reset");
+  document.getElementById("h_title").textContent = t("h_title");
+  document.getElementById("h_back").textContent = t("h_back");
+  document.getElementById("helpContent").innerHTML = t("helpHtml");
+  document.getElementById("btnCheck").textContent = t("check");
+  document.getElementById("btnSkip").textContent = t("skip");
+  document.getElementById("btnMenu").textContent = t("menu");
+  document.getElementById("flashHint").textContent = t("flashHint");
+  document.getElementById("flashNo").textContent = t("flashNo");
+  document.getElementById("flashYes").textContent = t("flashYes");
+  document.getElementById("flashMenu").textContent = t("menu");
+  // lang buttons
+  document.querySelectorAll("#langButtons .btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.lang === lang);
+  });
+}
+
+// ===================== ДАННЫЕ =====================
+const UNITS = ["null","eins","zwei","drei","vier","fünf","sechs","sieben","acht","neun"];
+const TEENS = ["zehn","elf","zwölf","dreizehn","vierzehn","fünfzehn","sechzehn","siebzehn","achtzehn","neunzehn"];
+const TENS = ["","", "zwanzig","dreißig","vierzig","fünfzig","sechzig","siebzig","achtzig","neunzig"];
+
+// Порядковые 1-20 (и правило для остальных)
+const ORDINALS = {
+  1: "erste", 2: "zweite", 3: "dritte", 4: "vierte", 5: "fünfte",
+  6: "sechste", 7: "siebte", 8: "achte", 9: "neunte", 10: "zehnte",
+  11: "elfte", 12: "zwölfte", 13: "dreizehnte", 14: "vierzehnte",
+  15: "fünfzehnte", 16: "sechzehnte", 17: "siebzehnte",
+  18: "achtzehnte", 19: "neunzehnte", 20: "zwanzigste"
+};
+
+const TRANS = {
+  null: "нуль", eins: "айнс", zwei: "цвай", drei: "драй", vier: "фир",
+  fünf: "фюнф", sechs: "зекс", sieben: "зи́бен", acht: "ахт", neun: "нойн",
+  zehn: "це́н", elf: "эльф", zwölf: "цвёльф",
+  dreizehn: "драйце́н", vierzehn: "фирце́н", fünfzehn: "фюнфце́н",
+  sechzehn: "зехце́н", siebzehn: "зи́пце́н", achtzehn: "ахтце́н", neunzehn: "нойнце́н",
+  zwanzig: "цва́нцих / цва́нцик", dreißig: "дра́йсих / драйсик",
+  vierzig: "фи́рцих", fünfzig: "фюнфцих", sechzig: "зе́хцих",
+  siebzig: "зи́пцих", achtzig: "а́хтцих", neunzig: "но́йнцих",
+  hundert: "ху́ндерт", tausend: "та́узенд",
+  erste: "э́рсте", zweite: "цва́йте", dritte: "дри́тте", vierte: "фи́рте",
+  fünfte: "фю́нфте", sechste: "зе́ксте", siebte: "зи́бте", achte: "а́хте",
+  neunte: "но́йнте", zehnte: "це́нте", elfte: "э́льфте", zwölfte: "цвёльфте"
+};
+
+function numberToGerman(n) {
+  if (n < 0 || n > 9999) return String(n);
+  if (n < 10) return UNITS[n];
+  if (n < 20) return TEENS[n - 10];
+  if (n < 100) {
+    const t = Math.floor(n / 10);
+    const u = n % 10;
+    if (u === 0) return TENS[t];
+    const unitWord = (u === 1) ? "ein" : UNITS[u];
+    return unitWord + "und" + TENS[t];
+  }
+  if (n < 1000) {
+    const h = Math.floor(n / 100);
+    const rest = n % 100;
+    let res = (h === 1 ? "einhundert" : UNITS[h] + "hundert");
+    if (rest > 0) res += numberToGerman(rest);
+    return res;
+  }
+  const th = Math.floor(n / 1000);
+  const rest = n % 1000;
+  let res = (th === 1 ? "eintausend" : numberToGerman(th) + "tausend");
+  if (rest > 0) res += numberToGerman(rest);
+  return res;
+}
+
+function numberToOrdinal(n) {
+  if (ORDINALS[n]) return ORDINALS[n];
+  // Правило: большинство + te, 20/30... + ste
+  if (n % 10 === 0 && n < 100) return numberToGerman(n) + "ste";
+  // 21-99: einundzwanzigste и т.д.
+  if (n > 20 && n < 100) return numberToGerman(n) + "ste";
+  return numberToGerman(n) + "te";
+}
+
+function getTranscription(german) {
+  let t = german;
+  const keys = Object.keys(TRANS).sort((a,b) => b.length - a.length);
+  for (const k of keys) {
+    if (t.includes(k)) t = t.replace(new RegExp(k, "g"), TRANS[k]);
+  }
+  t = t.replace(/und/g, " унд ");
+  return t.replace(/\s+/g, " ").trim();
+}
+
+// ===================== СОСТОЯНИЕ =====================
+let currentMode = null;
+let currentRange = 100;
+let queue = [];
+let currentItem = null;
+let score = 0;
+let streak = 0;
+let totalInSession = 0;
+let mistakes = JSON.parse(localStorage.getItem("deNumMistakes") || "{}");
+let autoSpeak = true;
+let showTrans = true;
+let austrian = true;
+let strictMode = false;
+let recognition = null;
+let isListening = false;
+
+// ===================== UI =====================
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  // Скрываем заголовок в режимах тренировки — экономим место на экране
+  const title = document.getElementById("appTitle");
+  if (title) {
+    title.style.display = (id === "menu" || id === "settings" || id === "help") ? "block" : "none";
+  }
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  if (recognition && isListening) {
+    try { recognition.stop(); } catch(e){}
+    isListening = false;
+  }
+}
+
+document.getElementById("rangeButtons").addEventListener("click", e => {
+  if (e.target.dataset.range) {
+    document.querySelectorAll("#rangeButtons .btn").forEach(b => b.classList.remove("active"));
+    e.target.classList.add("active");
+    currentRange = e.target.dataset.range === "mistakes" ? "mistakes" : parseInt(e.target.dataset.range);
+  }
+});
+
+document.getElementById("langButtons").addEventListener("click", e => {
+  if (e.target.dataset.lang) {
+    lang = e.target.dataset.lang;
+    localStorage.setItem("deNumLang", lang);
+    applyLang();
+  }
+});
+
+function resetStats() {
+  if (confirm(lang === "uk" ? "Скинути всі помилки?" : "Сбросить все ошибки?")) {
+    mistakes = {};
+    localStorage.removeItem("deNumMistakes");
+    alert(lang === "uk" ? "Готово" : "Готово");
+  }
+}
+
+// ===================== ГЕНЕРАЦИЯ ОЧЕРЕДИ =====================
+function buildQueue(isOrdinal) {
+  let nums = [];
+  if (isOrdinal) {
+    for (let i = 1; i <= 20; i++) nums.push(i);
+  } else if (currentRange === "mistakes") {
+    nums = Object.keys(mistakes).map(Number).filter(n => mistakes[n] > 0);
+    if (nums.length === 0) {
+      alert(lang === "uk" ? "Поки немає помилок. Обери інший діапазон." : "Пока нет ошибок. Выбери другой диапазон.");
+      return [];
+    }
+  } else {
+    const max = currentRange;
+    for (let i = 0; i <= max; i++) nums.push(i);
+  }
+  // Fisher-Yates
+  for (let i = nums.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [nums[i], nums[j]] = [nums[j], nums[i]];
+  }
+  // Вес ошибок
+  const weighted = [];
+  nums.forEach(n => {
+    weighted.push(n);
+    if (mistakes[n] > 0) {
+      for (let k = 0; k < Math.min(mistakes[n], 3); k++) weighted.push(n);
+    }
+  });
+  for (let i = weighted.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [weighted[i], weighted[j]] = [weighted[j], weighted[i]];
+  }
+  return weighted.slice(0, Math.min(weighted.length, 40));
+}
+
+// ===================== СТАРТ РЕЖИМОВ =====================
+function startMode(mode) {
+  autoSpeak = document.getElementById("autoSpeak").classList.contains("on");
+  showTrans = document.getElementById("showTrans").classList.contains("on");
+  austrian = document.getElementById("austrian").classList.contains("on");
+  strictMode = document.getElementById("strictMode").classList.contains("on");
+
+  currentMode = mode;
+  const isOrd = mode === "ordinal";
+  queue = buildQueue(isOrd);
+  if (queue.length === 0) return;
+  score = 0; streak = 0; totalInSession = queue.length;
+
+  if (mode === "flash") {
+    showScreen("flash");
+    nextFlash();
+  } else if (mode === "speak") {
+    showScreen("speakMode");
+    updateSpeakStats();
+    nextSpeak();
+  } else {
+    showScreen("train");
+    document.getElementById("userInput").value = "";
+    updateStats();
+    nextCard();
+  }
+}
+
+function updateStats() {
+  document.getElementById("score").textContent = "✓ " + score;
+  document.getElementById("streak").textContent = "🔥 " + streak;
+  document.getElementById("remaining").textContent = t("remaining") + " " + queue.length;
+  const pct = totalInSession ? ((totalInSession - queue.length) / totalInSession * 100) : 0;
+  document.getElementById("progress").style.width = pct + "%";
+}
+
+function updateSpeakStats() {
+  document.getElementById("speakScore").textContent = "✓ " + score;
+  document.getElementById("speakStreak").textContent = "🔥 " + streak;
+  document.getElementById("speakRem").textContent = t("remaining") + " " + queue.length;
+  const pct = totalInSession ? ((totalInSession - queue.length) / totalInSession * 100) : 0;
+  document.getElementById("speakProgress").style.width = pct + "%";
+}
+
+function getGermanForItem(n) {
+  if (currentMode === "ordinal") return numberToOrdinal(n);
+  return numberToGerman(n);
+}
+
+function nextCard() {
+  if (queue.length === 0) {
+    document.getElementById("promptMain").textContent = t("done");
+    document.getElementById("promptLabel").textContent = t("sessionEnd");
+    document.getElementById("transcription").textContent = `✓ ${score} / ${totalInSession}`;
+    document.getElementById("ipa").textContent = "";
+    document.getElementById("inputArea").style.display = "none";
+    document.getElementById("feedback").textContent = "";
+    return;
+  }
+  document.getElementById("inputArea").style.display = "block";
+  currentItem = queue.shift();
+  const german = getGermanForItem(currentItem);
+  const trans = getTranscription(german);
+
+  const label = document.getElementById("promptLabel");
+  const main = document.getElementById("promptMain");
+  const transEl = document.getElementById("transcription");
+  const input = document.getElementById("userInput");
+
+  if (currentMode === "de2num" || currentMode === "listen") {
+    label.textContent = currentMode === "listen" ? t("label_listen") : t("label_de2num");
+    main.textContent = currentMode === "listen" ? "🔊" : german;
+    transEl.textContent = (showTrans && currentMode !== "listen") ? trans : "";
+    input.placeholder = t("placeholder_num");
+    input.type = "tel";
+    input.inputMode = "numeric";
+  } else if (currentMode === "ordinal") {
+    label.textContent = t("label_ord");
+    main.textContent = currentItem + ".";
+    transEl.textContent = "";
+    input.placeholder = t("placeholder_ord");
+    input.type = "text";
+    input.inputMode = "text";
+  } else { // num2de
+    label.textContent = t("label_num2de");
+    main.textContent = currentItem;
+    transEl.textContent = "";
+    input.placeholder = t("placeholder_word");
+    input.type = "text";
+    input.inputMode = "text";
+  }
+
+  document.getElementById("feedback").textContent = "";
+  document.getElementById("feedback").className = "feedback";
+  input.value = "";
+  // Не фокусируем сразу на мобильном, чтобы клавиатура не прыгала слишком рано
+  setTimeout(() => input.focus(), 100);
+
+  if (autoSpeak || currentMode === "listen") {
+    setTimeout(() => speak(german), 280);
+  }
+  updateStats();
+}
+
+function normalizeAnswer(str) {
+  return str.toLowerCase()
+    .replace(/ß/g, "ss")
+    .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue")
+    .replace(/[^a-z0-9]/g, "")
+    .trim();
+}
+
+function checkAnswer() {
+  const input = document.getElementById("userInput");
+  const val = input.value.trim();
+  if (!val) return;
+
+  let correct = false;
+  const german = getGermanForItem(currentItem);
+
+  if (currentMode === "de2num" || currentMode === "listen") {
+    correct = parseInt(val.replace(/[^\d]/g, ""), 10) === currentItem;
+  } else {
+    const normUser = normalizeAnswer(val);
+    const normCorrect = normalizeAnswer(german);
+    if (strictMode) {
+      correct = normUser === normCorrect;
+    } else {
+      // Более мягкая проверка
+      correct = normUser === normCorrect ||
+                normUser === normalizeAnswer(german.replace(/^ein/, "")) ||
+                normUser === normalizeAnswer("ein" + german) ||
+                normUser === normCorrect.replace(/ste$/, "te") ||
+                normUser === normCorrect.replace(/te$/, "ste");
+    }
+  }
+
+  const fb = document.getElementById("feedback");
+  if (correct) {
+    fb.textContent = t("correct");
+    fb.className = "feedback ok";
+    score++;
+    streak++;
+    if (mistakes[currentItem]) {
+      mistakes[currentItem] = Math.max(0, mistakes[currentItem] - 1);
+      if (mistakes[currentItem] === 0) delete mistakes[currentItem];
+    }
+  } else {
+    // Всегда показываем слово и цифру в скобках
+    fb.textContent = `✗ ${german} (${currentItem})`;
+    fb.className = "feedback err";
+    streak = 0;
+    mistakes[currentItem] = (mistakes[currentItem] || 0) + 1;
+  }
+  localStorage.setItem("deNumMistakes", JSON.stringify(mistakes));
+  updateStats();
+
+  // При ошибке больше времени, чтобы успеть осознать (≈3.2 сек)
+  setTimeout(() => nextCard(), correct ? 700 : 3200);
+}
+
+function skipCard() {
+  const german = getGermanForItem(currentItem);
+  document.getElementById("feedback").textContent = `→ ${german} (${currentItem})`;
+  document.getElementById("feedback").className = "feedback";
+  mistakes[currentItem] = (mistakes[currentItem] || 0) + 1;
+  localStorage.setItem("deNumMistakes", JSON.stringify(mistakes));
+  setTimeout(nextCard, 2000);
+}
+
+function endSession() {
+  showScreen("menu");
+}
+
+// ===================== FLASHCARDS =====================
+let flashIndex = 0;
+function nextFlash() {
+  if (queue.length === 0) {
+    document.getElementById("flashFront").textContent = t("done");
+    document.getElementById("flashBack").textContent = `✓ ${score}`;
+    return;
+  }
+  currentItem = queue.shift();
+  flashIndex++;
+  const german = numberToGerman(currentItem);
+  document.getElementById("flashFront").textContent = currentItem;
+  document.getElementById("flashBack").textContent = german;
+  document.getElementById("flashTrans").textContent = showTrans ? getTranscription(german) : "";
+  document.getElementById("flashInner").classList.remove("flipped");
+  document.getElementById("flashScore").textContent = t("card") + " " + flashIndex;
+  document.getElementById("flashTotal").textContent = t("remaining") + " " + queue.length;
+  if (autoSpeak) setTimeout(() => speak(german), 350);
+}
+
+function flipCard() {
+  document.getElementById("flashInner").classList.toggle("flipped");
+}
+
+function flashNext(knew) {
+  if (knew) score++;
+  else {
+    mistakes[currentItem] = (mistakes[currentItem] || 0) + 1;
+    localStorage.setItem("deNumMistakes", JSON.stringify(mistakes));
+  }
+  nextFlash();
+}
+
+// ===================== ДИКТОВКА (Speech Recognition) =====================
+function initRecognition() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return null;
+  const r = new SR();
+  r.lang = "de-DE";
+  r.continuous = false;
+  r.interimResults = false;
+  r.maxAlternatives = 3;
+  return r;
+}
+
+function nextSpeak() {
+  if (queue.length === 0) {
+    document.getElementById("speakMain").textContent = t("done");
+    document.getElementById("speakLabel").textContent = t("sessionEnd");
+    document.getElementById("speakTrans").textContent = `✓ ${score} / ${totalInSession}`;
+    return;
+  }
+  currentItem = queue.shift();
+  document.getElementById("speakMain").textContent = currentItem;
+  document.getElementById("speakTrans").textContent = showTrans ? getTranscription(numberToGerman(currentItem)) : "";
+  document.getElementById("speakFeedback").textContent = "";
+  document.getElementById("speakFeedback").className = "feedback";
+  updateSpeakStats();
+  if (autoSpeak) setTimeout(() => speak(numberToGerman(currentItem)), 300);
+}
+
+function toggleListen() {
+  if (!recognition) recognition = initRecognition();
+  if (!recognition) {
+    alert(lang === "uk" ? "Розпізнавання мови не підтримується в цьому браузері" : "Распознавание речи не поддерживается в этом браузере");
+    return;
+  }
+  const btn = document.getElementById("micBtn");
+  if (isListening) {
+    try { recognition.stop(); } catch(e){}
+    isListening = false;
+    btn.classList.remove("listening");
+    btn.textContent = "🎤";
+    return;
+  }
+  isListening = true;
+  btn.classList.add("listening");
+  btn.textContent = "⏹";
+
+  recognition.onresult = (event) => {
+    const said = event.results[0][0].transcript.toLowerCase().trim();
+    const german = numberToGerman(currentItem);
+    const normSaid = normalizeAnswer(said);
+    const normCorrect = normalizeAnswer(german);
+    let correct = normSaid === normCorrect ||
+                  normSaid.includes(normCorrect) ||
+                  normCorrect.includes(normSaid);
+
+    // Также принимаем, если распознало цифру
+    const numSaid = parseInt(said.replace(/[^\d]/g, ""), 10);
+    if (!isNaN(numSaid) && numSaid === currentItem) correct = true;
+
+    const fb = document.getElementById("speakFeedback");
+    if (correct) {
+      fb.textContent = t("correct") + " («" + said + "»)";
+      fb.className = "feedback ok";
+      score++; streak++;
+      if (mistakes[currentItem]) {
+        mistakes[currentItem] = Math.max(0, mistakes[currentItem] - 1);
+        if (mistakes[currentItem] === 0) delete mistakes[currentItem];
+      }
+    } else {
+      fb.textContent = `✗ ${german} (${currentItem}) · ты: «${said}»`;
+      fb.className = "feedback err";
+      streak = 0;
+      mistakes[currentItem] = (mistakes[currentItem] || 0) + 1;
+    }
+    localStorage.setItem("deNumMistakes", JSON.stringify(mistakes));
+    isListening = false;
+    btn.classList.remove("listening");
+    btn.textContent = "🎤";
+    setTimeout(nextSpeak, correct ? 900 : 3200);
+  };
+  recognition.onerror = () => {
+    isListening = false;
+    btn.classList.remove("listening");
+    btn.textContent = "🎤";
+    document.getElementById("speakFeedback").textContent = lang === "uk" ? "Помилка розпізнавання" : "Ошибка распознавания";
+  };
+  recognition.onend = () => {
+    isListening = false;
+    btn.classList.remove("listening");
+    btn.textContent = "🎤";
+  };
+  try {
+    recognition.start();
+  } catch(e) {
+    isListening = false;
+    btn.classList.remove("listening");
+    btn.textContent = "🎤";
+  }
+}
+
+function speakSkip() {
+  const german = numberToGerman(currentItem);
+  document.getElementById("speakFeedback").textContent = `→ ${german}`;
+  mistakes[currentItem] = (mistakes[currentItem] || 0) + 1;
+  localStorage.setItem("deNumMistakes", JSON.stringify(mistakes));
+  setTimeout(nextSpeak, 800);
+}
+
+// ===================== ОЗВУЧКА =====================
+function speak(text) {
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "de-DE";
+  u.rate = 0.88;
+  const voices = speechSynthesis.getVoices();
+  const deVoice = voices.find(v => v.lang.startsWith("de")) || voices.find(v => v.lang.includes("DE"));
+  if (deVoice) u.voice = deVoice;
+  speechSynthesis.speak(u);
+}
+
+function speakCurrent() {
+  if (currentItem !== null) speak(getGermanForItem(currentItem));
+}
+
+if (window.speechSynthesis) {
+  speechSynthesis.onvoiceschanged = () => {};
+  speechSynthesis.getVoices();
+}
+
+// Enter
+document.getElementById("userInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") checkAnswer();
+});
+
+// Инициализация
+applyLang();
+</script>
+</body>
+</html>
